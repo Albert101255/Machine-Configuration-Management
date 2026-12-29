@@ -199,8 +199,8 @@ Q14_310625104601/
 │   └── test_main.cpp        # Plain assert-based test suite
 ├── docs/
 │   ├── design.md            # Design document and pseudocode
-│   ├── benchmark.csv        # Generated in Phase 5
-│   └── ...                  # Graphs, test table, report (Phases 5–6)
+│   ├── benchmark.csv        # Benchmark results
+│   └── ...                  # Graphs, test table, report
 ├── Makefile
 └── README.md
 ```
