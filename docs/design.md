@@ -4,7 +4,7 @@
 - **Project:** Q14 — Machine Configuration Management
 - **Student:** Abraham Albert R
 - **Register No.:** 310625104601
-- **Phase:** Phase 1 (Design & Pseudocode — No Implementation Yet)
+- **Phase:** Design & Pseudocode (implemented in `include/` and `src/`)
 
 ---
 
@@ -141,7 +141,7 @@ All three candidates implement the same bounded history interface: `push(item)`,
 | Heap allocations per push/pop | 0 | 1 `new` / 1 `delete` | 0 |
 | Cache locality | High (contiguous) | Low (scattered nodes) | High (contiguous) |
 
-*(Actual runtime medians and calculated memory figures will be produced in Phase 5 by running the benchmark program.)*
+*(See `docs/benchmark_and_complexity.md` for the measured results.)*
 
 ### Why Circular Array Is Chosen
 1. **Guaranteed O(1) worst-case** for every operation — including eviction when the 100-item limit is reached.
@@ -423,7 +423,7 @@ The following test categories will be automated in `tests/test_main.cpp` (using 
 
 ## 7. Phase Roadmap
 
-- **Phase 1:** Design document and pseudocode *(current — completed)*
+- **Phase 1:** Design document and pseudocode *(completed)*
 - **Phase 2:** `CircularStack` template header and unit tests
 - **Phase 3:** `Parameter`, `Change`, `Validation`, `RevisionLog`, `ConfigManager`, and tests
 - **Phase 4:** `CsvHandler` (save/restore/import), `data/changes.csv` (250 seeded rows), `ReportGenerator`, CLI menu
