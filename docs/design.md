@@ -168,7 +168,7 @@ Pop (removes top = 0 -> E, decrements count):
 
 ---
 
-## 4. Planned File & Class Layout
+## 4. File & Class Layout
 
 ```text
 Q14_310625104601/
@@ -198,7 +198,7 @@ Q14_310625104601/
 ├── tests/
 │   └── test_main.cpp        # Plain assert-based test suite
 ├── docs/
-│   ├── design.md            # This document (Phase 1)
+│   ├── design.md            # Design document and pseudocode
 │   ├── benchmark.csv        # Generated in Phase 5
 │   └── ...                  # Graphs, test table, report (Phases 5–6)
 ├── Makefile
@@ -283,6 +283,7 @@ CLASS RevisionLog:
 FUNCTION parseFiniteDouble(text, outValue) -> bool:
     trim whitespace from text
     IF text is empty: RETURN false
+    IF text contains 'x' or 'X': RETURN false   // reject hex floats like 0x10
     parse text into double val, tracking end position
     IF parse failed OR end position != end of text:
         RETURN false
@@ -290,6 +291,21 @@ FUNCTION parseFiniteDouble(text, outValue) -> bool:
         RETURN false
     outValue = val
     RETURN true
+
+FUNCTION validateTimestamp(timestamp) -> Result:
+    clean = trim(timestamp)
+    IF clean is empty:
+        RETURN Error("Timestamp cannot be empty")
+    IF length(clean) != 19 OR separators != "---- : :" at positions 4,7,10,13,16:
+        RETURN Error("Invalid timestamp format (expected YYYY-MM-DD HH:MM:SS)")
+    IF any non-separator character is not an ASCII digit:
+        RETURN Error("Non-digit character in timestamp")
+    extract year, month, day, hour, minute, second
+    IF year < 1 OR month not in 1..12 OR day not in 1..daysInMonth(year, month):
+        RETURN Error("Invalid calendar date")
+    IF hour not in 0..23 OR minute not in 0..59 OR second not in 0..59:
+        RETURN Error("Invalid time of day")
+    RETURN Ok
 
 FUNCTION validateChange(paramId, newValue, currentValue, operatorName) -> Result:
     IF paramId is unknown:
@@ -387,10 +403,12 @@ FUNCTION importChanges(filePath, configManager) -> ImportSummary:
         split line into 5 fields: paramId, oldText, newText, timestamp, operator
         IF field count != 5:
             record error(rowNumber, "Expected 5 columns"); CONTINUE
-        IF NOT parseFiniteDouble(oldText, oldVal) OR NOT parseFiniteDouble(newText, newVal):
-            record error(rowNumber, "Non-numeric/non-finite value"); CONTINUE
         IF paramId is unknown:
             record error(rowNumber, "Unknown parameter ID"); CONTINUE
+        IF NOT parseFiniteDouble(oldText, oldVal) OR NOT parseFiniteDouble(newText, newVal):
+            record error(rowNumber, "Non-numeric/non-finite value"); CONTINUE
+        IF NOT validateTimestamp(timestamp):
+            record error(rowNumber, "Invalid or empty timestamp"); CONTINUE
         IF abs(oldVal - configManager.getValue(paramId)) > 1e-9:
             record error(rowNumber, "old_value does not match current value"); CONTINUE
         res = configManager.setParameter(paramId, newVal, operator, timestamp)
@@ -405,27 +423,16 @@ FUNCTION importChanges(filePath, configManager) -> ImportSummary:
 
 ## 6. Test Plan Overview
 
-The following test categories will be automated in `tests/test_main.cpp` (using plain `assert`, no framework):
+The following test categories are automated in `tests/test_main.cpp` (using plain `assert`, no framework):
 
 1. **Empty History:** Undo and redo on empty stacks fail safely without changing state.
 2. **Basic Round-Trip:** Change → Undo → Redo restores exact values.
 3. **Redo Invalidation:** New valid change after undo clears redo.
-4. **Rejected Change Safety:** Invalid change (out of range, unknown ID, NaN/Inf, empty operator, no-op) leaves values and redo stack untouched.
+4. **Rejected Change Safety:** Invalid change (out of range, unknown ID, hex floats like `0x10`, NaN/Inf, empty operator, no-op) leaves values and redo stack untouched.
 5. **Boundaries:** Exact `min`, exact `max`, just below `min`, just above `max` for all four parameters.
 6. **Capacity & Eviction:** Push 100 changes, then 101st — verify only 100 undos remain and the oldest change is gone.
 7. **Multiple Wrap-Arounds:** Push well beyond capacity (e.g., 350+) while verifying FIFO eviction order and LIFO undo order.
-8. **Atomic Restore:** Restore a saved configuration changing multiple parameters, then execute a single undo and verify all parameters revert.
+8. **Atomic Restore:** Restore a saved configuration changing multiple parameters, then execute a single undo and verify all parameters revert; verify full `double` round-trip precision (`1234.567891`, `5.00001`).
 9. **Corrupt & Missing Files:** Restore rejects missing, malformed, incomplete, or out-of-range `saved_config.csv` without altering state or redo.
-10. **CSV Import:** Verify valid rows apply, mismatched `old_value` / bad rows are rejected with row numbers, and import continues.
+10. **CSV Import & Timestamp Validation:** Verify valid rows apply, empty/malformed/impossible `YYYY-MM-DD HH:MM:SS` timestamps and mismatched `old_value` / bad rows are rejected with row numbers, and import continues.
 11. **Stress Test:** 100,000-change workload under `-fsanitize=address,undefined` with zero leaks and zero undefined behavior.
-
----
-
-## 7. Phase Roadmap
-
-- **Phase 1:** Design document and pseudocode *(completed)*
-- **Phase 2:** `CircularStack` template header and unit tests
-- **Phase 3:** `Parameter`, `Change`, `Validation`, `RevisionLog`, `ConfigManager`, and tests
-- **Phase 4:** `CsvHandler` (save/restore/import), `data/changes.csv` (250 seeded rows), `ReportGenerator`, CLI menu
-- **Phase 5:** `DoublyLinkedHistory`, `ShiftingArrayHistory`, benchmark runner, `docs/benchmark.csv`, graph
-- **Phase 6:** Test table, complexity/benchmark docs, README, 4–6 page technical report, clean rebuild, `Q14_310625104601.zip`

@@ -104,7 +104,9 @@ Compiled with `g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic`, timed with `std::ch
 | DoublyLinkedList | 5,000 | 0.9286 | 0.7012 | 960,032 |
 | ShiftingArray | 5,000 | 1,330.1765 | 0.4280 | 880,040 |
 
-See `docs/benchmark_graph.png` for the side-by-side log-scale push time, cycle time, and calculated memory comparison.
+![Benchmark graph](benchmark_graph.png)
+
+Side-by-side log-scale push time, undo/redo cycle time, and calculated memory comparison.
 
 ---
 
