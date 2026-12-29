@@ -171,7 +171,7 @@ Pop (removes top = 0 -> E, decrements count):
 ## 4. File & Class Layout
 
 ```text
-Q14_310625104601/
+Machine-Configuration-Management/
 ├── include/
 │   ├── Parameter.hpp        # Parameter enum/ID, limits table, state struct
 │   ├── Change.hpp           # ActionType, ParamDelta, Change (up to 4 deltas)

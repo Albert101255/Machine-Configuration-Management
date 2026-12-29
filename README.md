@@ -63,7 +63,7 @@ make clean
 ## Project Structure
 
 ```text
-Q14_310625104601/
+Machine-Configuration-Management/
 ├── include/      # Class headers (Parameter, Change, CircularStack, RevisionLog, Validation, ConfigManager, CsvHandler, ReportGenerator, Benchmark)
 ├── src/          # Corresponding .cpp implementations and main.cpp
 ├── data/         # changes.csv (250 seeded rows) and saved_config.csv
@@ -90,4 +90,4 @@ From `docs/benchmark.csv` (`sizeof(Change) = 176 B`, `sizeof(Node) = 192 B`; mem
 - [Test Table](docs/test_table.md)
 - [Complexity & Benchmark Results](docs/benchmark_and_complexity.md)
 - [Technical Report](docs/report.md)
-- [GitHub Repository](https://github.com/Albert101255/Q14_310625104601)
+- [GitHub Repository](https://github.com/Albert101255/Machine-Configuration-Management)
