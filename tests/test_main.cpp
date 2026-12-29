@@ -1,3 +1,4 @@
+#include "Benchmark.hpp"
 #include "CircularStack.hpp"
 #include "ConfigManager.hpp"
 #include "CsvHandler.hpp"
@@ -351,6 +352,23 @@ void testImportChangesCsv() {
     std::cout << "[PASS] testImportChangesCsv (250 rows: 243 applied, 7 rejected, 143 evicted)\n";
 }
 
+void testBenchmarkAlternativeStructures() {
+    DoublyLinkedHistory<int> dll(3);
+    ShiftingArrayHistory<int> arr(3);
+    for (int i = 1; i <= 7; ++i) {
+        dll.push(i);
+        arr.push(i);
+    }
+    assert(dll.isFull() && arr.isFull());
+    int a = 0, b = 0;
+    for (int expected : {7, 6, 5}) {
+        assert(dll.pop(a) && a == expected);
+        assert(arr.pop(b) && b == expected);
+    }
+    assert(dll.isEmpty() && arr.isEmpty());
+    std::cout << "[PASS] testBenchmarkAlternativeStructures\n";
+}
+
 } // namespace
 
 int main() {
@@ -371,7 +389,8 @@ int main() {
     testSaveRestoreAndOneUndo();
     testCorruptAndMissingSavedFile();
     testImportChangesCsv();
+    testBenchmarkAlternativeStructures();
 
-    std::cout << "All Phase 2 + Phase 3 + Phase 4 tests passed.\n";
+    std::cout << "All Phase 2 + Phase 3 + Phase 4 + Phase 5 tests passed.\n";
     return 0;
 }

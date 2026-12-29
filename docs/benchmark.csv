@@ -1,0 +1,10 @@
+structure,capacity,median_push_ms,median_cycle_ms,calculated_memory_bytes
+CircularArray,100,1.7261,0.4889,17656
+DoublyLinkedList,100,3.5052,0.8330,19232
+ShiftingArray,100,39.7894,0.4730,17640
+CircularArray,1000,1.9628,0.5378,176056
+DoublyLinkedList,1000,3.4056,0.7288,192032
+ShiftingArray,1000,355.3591,0.4277,176040
+CircularArray,5000,1.9606,0.4791,880056
+DoublyLinkedList,5000,3.0065,0.7237,960032
+ShiftingArray,5000,1344.7449,0.4216,880040
