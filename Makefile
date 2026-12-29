@@ -11,7 +11,7 @@ APP_SRCS := $(CORE_SRCS) src/CsvHandler.cpp src/ReportGenerator.cpp src/Benchmar
 all: app test
 
 app: src/main.cpp $(APP_SRCS)
-	$(CXX) $(CXXFLAGS) src/main.cpp $(APP_SRCS) -o q14_app
+	$(CXX) $(CXXFLAGS) src/main.cpp $(APP_SRCS) -o machine_config
 
 test: tests/test_main.cpp $(APP_SRCS)
 	$(CXX) $(CXXFLAGS) tests/test_main.cpp $(APP_SRCS) -o build_tests
@@ -22,4 +22,4 @@ test-san: tests/test_main.cpp $(APP_SRCS)
 	LD_PRELOAD=$(ASAN_LIB) ./build_tests_san
 
 clean:
-	rm -f q14_app build_tests build_tests_san
+	rm -f machine_config build_tests build_tests_san

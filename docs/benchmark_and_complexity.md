@@ -19,7 +19,7 @@ Let `N` be the bounded history capacity (100 in production; 100, 1,000, and 5,00
 
 ## Measured Benchmark Results
 
-- **Source data:** `docs/benchmark.csv` (produced by running option 10 in `./q14_app`)
+- **Source data:** `docs/benchmark.csv` (produced by running option 10 in `./machine_config`)
 - **Compiler:** `g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic`
 - **Timer:** `std::chrono::steady_clock`, **5 runs per case**, **median reported**
 - **Workload:** 20,000 pre-built `Change` objects pushed (created *before* starting the timer), followed by 50 undo/redo cycles × 100 depth
@@ -43,7 +43,7 @@ Let `N` be the bounded history capacity (100 in production; 100, 1,000, and 5,00
 
 ## Benchmark Graph
 
-![Q14 History Storage Comparison](benchmark_graph.png)
+![Machine Configuration Management — History Storage Comparison](benchmark_graph.png)
 
 ## Key Observations
 

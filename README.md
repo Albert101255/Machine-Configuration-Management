@@ -1,4 +1,4 @@
-# Q14 Machine Configuration Management (C++17)
+# Machine Configuration Management (C++17)
 
 - **Student:** Abraham Albert R
 - **Register No.:** 310625104601
@@ -35,7 +35,7 @@ Compile with `-std=c++17 -O2 -Wall -Wextra -Wpedantic`:
 make all
 
 # Run the interactive application
-./q14_app
+./machine_config
 
 # Run tests with AddressSanitizer + UndefinedBehaviorSanitizer
 make test-san

@@ -1,4 +1,4 @@
-# Test Results Table — Q14 Machine Configuration Management
+# Test Results Table — Machine Configuration Management
 
 - **Test Suite:** `tests/test_main.cpp` (plain `assert`-based, no external framework)
 - **Compiler Flags:** `-std=c++17 -O2 -Wall -Wextra -Wpedantic` (zero warnings)

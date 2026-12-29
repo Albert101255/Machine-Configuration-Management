@@ -1,9 +1,9 @@
-# Technical Report — Q14 Machine Configuration Management
+# Technical Report — Machine Configuration Management
 
 - **Student:** Abraham Albert R
 - **Register No.:** 310625104601
 - **Course:** Data Structures Using C++ (C++17)
-- **Project:** Q14 — Machine Configuration Management (Industrial Controls)
+- **Project:** Machine Configuration Management (Industrial Controls)
 
 ---
 

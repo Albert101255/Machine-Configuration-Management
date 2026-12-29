@@ -80,7 +80,7 @@ ax.set_xticklabels([str(c) for c in capacities])
 ax.grid(axis="y", linestyle="--", alpha=0.5)
 ax.legend(fontsize=8)
 
-fig.suptitle("Q14 History Storage Comparison (Calculated Memory & Measured Median Runtime)", fontsize=12)
+fig.suptitle("Machine Configuration Management — History Storage Comparison (Calculated Memory & Measured Median Runtime)", fontsize=11)
 plt.tight_layout()
 out_path = Path("docs/benchmark_graph.png")
 plt.savefig(out_path, dpi=150)

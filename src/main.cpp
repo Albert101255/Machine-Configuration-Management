@@ -44,7 +44,7 @@ bool readMenuChoice(int& outChoice) {
 
 void printMenu() {
     std::cout << "\n========================================\n"
-              << "  Q14 Machine Configuration Management\n"
+              << "  Machine Configuration Management\n"
               << "========================================\n"
               << " 1. Display configuration\n"
               << " 2. Change a setpoint\n"
@@ -135,7 +135,7 @@ void handleBenchmark() {
 
 int main() {
     ConfigManager manager;
-    std::cout << "Machine Configuration Manager (Q14) - Abraham Albert R (310625104601)\n";
+    std::cout << "Machine Configuration Management - Abraham Albert R (310625104601)\n";
 
     bool running = true;
     while (running) {
