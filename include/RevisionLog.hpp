@@ -6,8 +6,9 @@
 #include <cstddef>
 #include <vector>
 
-// Separate append-only circular buffer retaining the last `capacity` events
-// (SET, UNDO, REDO, RESTORE). Undo never removes entries from this log.
+// Separate bounded circular log retaining the last `capacity` events
+// (SET, UNDO, REDO, RESTORE). Undo never deletes from this log; once full,
+// new events overwrite the oldest entry.
 class RevisionLog {
 public:
     static constexpr std::size_t kDefaultCapacity = 100;

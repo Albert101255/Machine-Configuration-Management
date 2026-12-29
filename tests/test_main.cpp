@@ -138,6 +138,9 @@ void testRejectedChangeKeepsRedo() {
     assert(!cm.setParameter(ParameterId::PRS, 5.0, "carol", "t3").ok); // equal to current
 
     double parsed = 0.0;
+    assert(!Validation::parseFiniteDouble("0x10", parsed));
+    assert(!Validation::parseFiniteDouble("0X1.8p3", parsed));
+    assert(!Validation::parseFiniteDouble("-0x1p2", parsed));
     assert(!Validation::parseFiniteDouble("abc", parsed));
     assert(!Validation::parseFiniteDouble("12.3xyz", parsed));
     assert(!Validation::parseFiniteDouble("NaN", parsed));
@@ -369,6 +372,49 @@ void testBenchmarkAlternativeStructures() {
     std::cout << "[PASS] testBenchmarkAlternativeStructures\n";
 }
 
+void testTimestampValidationAndCsvImport() {
+    // Direct Validation::validateTimestamp checks
+    assert(Validation::validateTimestamp("2026-12-29 09:05:30").ok);
+    assert(Validation::validateTimestamp("2024-02-29 23:59:59").ok); // leap year
+    assert(!Validation::validateTimestamp("").ok);
+    assert(!Validation::validateTimestamp("   ").ok);
+    assert(!Validation::validateTimestamp("2026/12/29 09:05:30").ok);
+    assert(!Validation::validateTimestamp("2026-12-29").ok);
+    assert(!Validation::validateTimestamp("not-a-timestamp").ok);
+    assert(!Validation::validateTimestamp("2026-13-01 00:00:00").ok);
+    assert(!Validation::validateTimestamp("2026-02-29 00:00:00").ok); // non-leap year
+    assert(!Validation::validateTimestamp("2026-04-31 12:00:00").ok);
+    assert(!Validation::validateTimestamp("2026-12-29 24:00:00").ok);
+    assert(!Validation::validateTimestamp("2026-12-29 12:60:00").ok);
+    assert(!Validation::validateTimestamp("2026-12-29 12:00:60").ok);
+
+    // CSV import must reject empty/invalid timestamps with row numbers and continue
+    const std::string csvPath = "data/test_ts_tmp.csv";
+    {
+        std::ofstream out(csvPath);
+        out << "parameter_id,old_value,new_value,timestamp,operator\n"
+            << "SPD,1500,1600,,alice\n"                        // row 2: empty timestamp
+            << "SPD,1500,1650,2026-02-29 10:00:00,bob\n"     // row 3: invalid date
+            << "SPD,1500,1700,bad-ts,carol\n"                // row 4: invalid format
+            << "SPD,1500,1800,2026-12-29 10:05:00,dave\n";   // row 5: valid
+    }
+
+    ConfigManager cm;
+    const ImportSummary summary = CsvHandler::importChanges(cm, csvPath);
+    std::remove(csvPath.c_str());
+
+    assert(summary.fileOpened);
+    assert(summary.errorMessage.empty());
+    assert(summary.totalRows == 4);
+    assert(summary.appliedRows == 1);
+    assert(summary.rejected.size() == 3);
+    assert(summary.rejected[0].rowNumber == 2);
+    assert(summary.rejected[1].rowNumber == 3);
+    assert(summary.rejected[2].rowNumber == 4);
+    assert(cm.getValue(ParameterId::SPD) == 1800.0);
+    std::cout << "[PASS] testTimestampValidationAndCsvImport\n";
+}
+
 } // namespace
 
 int main() {
@@ -390,7 +436,8 @@ int main() {
     testCorruptAndMissingSavedFile();
     testImportChangesCsv();
     testBenchmarkAlternativeStructures();
+    testTimestampValidationAndCsvImport();
 
-    std::cout << "All Phase 2 + Phase 3 + Phase 4 + Phase 5 tests passed.\n";
+    std::cout << "All 17 tests passed.\n";
     return 0;
 }

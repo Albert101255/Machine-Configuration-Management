@@ -165,6 +165,12 @@ ImportSummary CsvHandler::importChanges(ConfigManager& manager, const std::strin
             continue;
         }
 
+        const OpResult tsRes = Validation::validateTimestamp(fields[3]);
+        if (!tsRes.ok) {
+            summary.rejected.push_back(RejectedRow{rowNum, tsRes.message});
+            continue;
+        }
+
         const double currentVal = manager.getValue(id);
         if (!Validation::nearlyEqual(oldVal, currentVal)) {
             std::ostringstream oss;

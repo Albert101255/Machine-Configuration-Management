@@ -22,8 +22,12 @@ public:
     static bool isFiniteNumber(double value);
     static bool nearlyEqual(double a, double b);
 
-    // Parses an entire string as a finite double (rejects trailing junk, NaN, Inf).
+    // Parses an entire string as a finite decimal double (rejects hex like 0x10,
+    // trailing junk, NaN, and Inf).
     static bool parseFiniteDouble(const std::string& text, double& outValue);
+
+    // Validates strict "YYYY-MM-DD HH:MM:SS" format and real calendar ranges.
+    static OpResult validateTimestamp(const std::string& timestamp);
 
     static OpResult validateOperator(const std::string& operatorName);
     static OpResult validateRange(ParameterId id, double value);

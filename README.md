@@ -18,7 +18,7 @@ A console-based industrial machine configuration manager that tracks four parame
 
 Key features:
 - Custom bounded `CircularStack<Change>` (capacity 100) for undo and redo — **O(1)** push/pop/evict, no `std::stack`, `std::deque`, `std::list`, or `std::queue`.
-- Separate append-only `RevisionLog` circular buffer (capacity 100) recording `SET`, `UNDO`, `REDO`, and `RESTORE` events.
+- Separate bounded circular log (`RevisionLog`, capacity 100) recording `SET`, `UNDO`, `REDO`, and `RESTORE` events (undo never deletes from it; oldest entries are overwritten when full).
 - Full input validation (unknown ID, non-numeric, NaN/Inf, out-of-range, empty operator, no-op).
 - Redo cleared only on a successful new change; rejected changes never alter state or redo.
 - Save to `data/saved_config.csv` and atomic restore (all-or-nothing, single undo reverses the whole restore).

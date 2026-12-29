@@ -66,7 +66,7 @@ Where the problem statement is silent, the following assumptions are made and ke
    - `operatorName` (string)
    - `actionType` (`SET`, `UNDO`, `REDO`, `RESTORE`)
    - Up to 4 `ParamDelta` entries (`parameterId`, `oldValue`, `newValue`) and `entryCount` (`1..4`).
-   Storing up to 4 entries in a fixed `std::array<ParamDelta, 4>` avoids heap allocation per change and lets a `RESTORE` bundle all changed parameters into a single undoable step.
+   Storing up to 4 entries in a fixed `std::array<ParamDelta, 4>` avoids a dynamic delta list and lets a `RESTORE` bundle all changed parameters into a single undoable step. Note: `timestamp` and `operatorName` are `std::string`, so copying a `Change` can still allocate on the heap if a string exceeds the small-string optimization (SSO) buffer.
 
 3. **Bounded Undo & Redo Stacks (Capacity = 100):**
    Both undo and redo stacks are instances of `CircularStack<Change>` with capacity `100`.
@@ -78,9 +78,9 @@ Where the problem statement is silent, the following assumptions are made and ke
    - Any **successful** new change (`SET` or `RESTORE` that changes at least one value) clears the redo stack.
    - Any **rejected** change leaves configuration, undo stack, redo stack, and revision log completely untouched.
 
-5. **Revision Log (Separate Append-Only Circular Buffer):**
+5. **Revision Log (Separate Bounded Circular Log):**
    - Capacity: 100 most recent events (`SET`, `UNDO`, `REDO`, `RESTORE`), storing timestamp, operator, action type, and summary/entries.
-   - **Undo never deletes from the revision log**; instead, undo and redo append their own audit events.
+   - **Undo never deletes from the revision log**; instead, undo and redo append their own audit events. Once the 100-entry capacity is full, new events overwrite the oldest entry.
 
 6. **Save & Atomic Restore (`data/saved_config.csv`):**
    - Save writes the four current parameter values to `data/saved_config.csv`.
@@ -145,7 +145,7 @@ All three candidates implement the same bounded history interface: `push(item)`,
 
 ### Why Circular Array Is Chosen
 1. **Guaranteed O(1) worst-case** for every operation — including eviction when the 100-item limit is reached.
-2. **Zero dynamic memory churn** during runtime: allocated once at startup, preventing fragmentation and making leaks easy to rule out.
+2. **No per-push container node allocation:** The circular array storage is allocated once at startup, avoiding node wrapper fragmentation. (Copying `Change` objects can still allocate on the heap if their `std::string` members exceed SSO.)
 3. **Minimal memory footprint and best cache locality**, which matters both in embedded/industrial controllers and in tight undo/redo workloads.
 4. **Simple index arithmetic** (`(index + 1) % capacity` and `(index - 1 + capacity) % capacity`) that is easy to verify and explain in a viva.
 
@@ -251,7 +251,7 @@ CLASS CircularStack<T>:
     FUNCTION isFull() -> bool:      RETURN count == capacity
 ```
 
-### 5.2 `RevisionLog` (Append-Only Circular Buffer, Capacity 100)
+### 5.2 `RevisionLog` (Bounded Circular Log, Capacity 100)
 
 ```text
 CLASS RevisionLog:
@@ -332,7 +332,7 @@ FUNCTION undo(operatorName, timestamp) -> Result:
     redoStack.push(change)
 
     audit = Change(timestamp, operatorName, UNDO, change.deltas)
-    revisionLog.record(audit)  // append-only; never deletes past events
+    revisionLog.record(audit)  // bounded circular log; undo never deletes past events
     RETURN Ok
 
 FUNCTION redo(operatorName, timestamp) -> Result:

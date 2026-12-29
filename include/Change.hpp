@@ -21,8 +21,9 @@ struct ParamDelta {
 };
 
 // One user action. Holds up to 4 parameter deltas in a fixed array so a
-// RESTORE that updates multiple parameters is still a single undoable Change
-// with zero heap allocation per entry.
+// RESTORE that updates multiple parameters is still a single undoable Change.
+// Note: timestamp_ and operatorName_ are std::string, so copying a Change can
+// allocate on the heap if a string exceeds the small-string optimization buffer.
 class Change {
 public:
     Change() = default;

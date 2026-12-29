@@ -43,6 +43,14 @@ BenchmarkResult benchmarkStructure(const std::string& name,
     pushTimes.reserve(Benchmark::kRunsPerCase);
     cycleTimes.reserve(Benchmark::kRunsPerCase);
 
+    // Pre-build Change objects before starting the timer so the benchmark
+    // measures only the history structure operations, not test-data creation.
+    std::vector<Change> samples;
+    samples.reserve(Benchmark::kPushWorkload);
+    for (std::size_t i = 0; i < Benchmark::kPushWorkload; ++i) {
+        samples.push_back(makeSampleChange(i));
+    }
+
     std::vector<Change> redoBuffer;
     redoBuffer.reserve(Benchmark::kCycleDepth);
 
@@ -52,7 +60,7 @@ BenchmarkResult benchmarkStructure(const std::string& name,
 
         const auto tPushStart = std::chrono::steady_clock::now();
         for (std::size_t i = 0; i < Benchmark::kPushWorkload; ++i) {
-            history.push(makeSampleChange(i));
+            history.push(samples[i]);
         }
         const auto tPushEnd = std::chrono::steady_clock::now();
 
@@ -142,7 +150,8 @@ std::string Benchmark::formatTable(const std::vector<BenchmarkResult>& results) 
     oss << "\n=== History Structure Benchmark (20,000 pushes; "
         << kUndoRedoCycles << " undo/redo cycles x " << kCycleDepth
         << "; median of " << kRunsPerCase << " runs) ===\n";
-    oss << "Note: Memory is CALCULATED from sizeof(element/node/pointers), not heap-measured.\n";
+    oss << "Note: Memory is CALCULATED from sizeof(element/node/pointers), not heap-measured,\n"
+        << "      and EXCLUDES heap-allocated std::string character buffers inside Change.\n";
     oss << "      sizeof(Change) = " << sizeof(Change)
         << " bytes, sizeof(DoublyLinkedHistory<Change>::Node) = "
         << sizeof(DoublyLinkedHistory<Change>::Node) << " bytes.\n\n";
