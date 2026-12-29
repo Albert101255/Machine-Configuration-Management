@@ -291,6 +291,19 @@ void testSaveRestoreAndOneUndo() {
     assert(cm.getValue(ParameterId::PRS) == 8.0);
     assert(cm.getValue(ParameterId::TMP) == 110.0);
 
+    // Full double round-trip precision check (no truncation to 4 decimals).
+    assert(cm.setParameter(ParameterId::SPD, 1234.567891, "op", "t9").ok);
+    assert(cm.setParameter(ParameterId::PRS, 5.00001, "op", "t10").ok);
+    assert(CsvHandler::saveConfig(cm, tmpPath).ok);
+
+    // Restoring immediately with no changes must detect an exact match (no-op).
+    assert(!CsvHandler::restoreConfigFromFile(cm, "op", tmpPath, "t11").ok);
+
+    assert(cm.setParameter(ParameterId::SPD, 1000.0, "op", "t12").ok);
+    assert(CsvHandler::restoreConfigFromFile(cm, "op", tmpPath, "t13").ok);
+    assert(cm.getValue(ParameterId::SPD) == 1234.567891);
+    assert(cm.getValue(ParameterId::PRS) == 5.00001);
+
     std::remove(tmpPath.c_str());
     std::cout << "[PASS] testSaveRestoreAndOneUndo\n";
 }

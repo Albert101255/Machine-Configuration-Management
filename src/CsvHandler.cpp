@@ -4,6 +4,7 @@
 
 #include <fstream>
 #include <iomanip>
+#include <limits>
 #include <sstream>
 
 namespace {
@@ -32,7 +33,8 @@ OpResult CsvHandler::saveConfig(const ConfigManager& manager, const std::string&
     }
 
     out << "parameter_id,value\n";
-    out << std::fixed << std::setprecision(4);
+    // Write full round-trip precision so restored doubles match saved values exactly.
+    out << std::setprecision(std::numeric_limits<double>::max_digits10);
     for (std::size_t i = 0; i < PARAM_COUNT; ++i) {
         const auto& s = ParameterTable::specByIndex(i);
         out << s.code << "," << manager.getValue(s.id) << "\n";
