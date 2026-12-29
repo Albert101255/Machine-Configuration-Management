@@ -1,9 +1,13 @@
 #include "CircularStack.hpp"
 #include "ConfigManager.hpp"
+#include "CsvHandler.hpp"
+#include "ReportGenerator.hpp"
 #include "Validation.hpp"
 
 #include <cassert>
 #include <cmath>
+#include <cstdio>
+#include <fstream>
 #include <iostream>
 #include <limits>
 
@@ -256,6 +260,97 @@ void testStress100kConfig() {
     std::cout << "[PASS] testStress100kConfig\n";
 }
 
+// --- Phase 4: Save/Restore, Corrupt/Missing File, CSV Import tests ---
+
+void testSaveRestoreAndOneUndo() {
+    const std::string tmpPath = "data/test_saved_tmp.csv";
+    ConfigManager cm;
+    assert(cm.setParameter(ParameterId::SPD, 2200.0, "op", "t1").ok);
+    assert(cm.setParameter(ParameterId::TRQ, 310.0, "op", "t2").ok);
+    assert(cm.setParameter(ParameterId::PRS, 8.0, "op", "t3").ok);
+    assert(cm.setParameter(ParameterId::TMP, 110.0, "op", "t4").ok);
+    assert(CsvHandler::saveConfig(cm, tmpPath).ok);
+
+    assert(cm.setParameter(ParameterId::SPD, 900.0, "op", "t5").ok);
+    assert(cm.setParameter(ParameterId::TRQ, 120.0, "op", "t6").ok);
+
+    assert(CsvHandler::restoreConfigFromFile(cm, "op", tmpPath, "t7").ok);
+    assert(cm.getValue(ParameterId::SPD) == 2200.0);
+    assert(cm.getValue(ParameterId::TRQ) == 310.0);
+    assert(cm.getValue(ParameterId::PRS) == 8.0);
+    assert(cm.getValue(ParameterId::TMP) == 110.0);
+
+    // One undo reverts all parameters changed by the restore.
+    assert(cm.undo("op", "t8").ok);
+    assert(cm.getValue(ParameterId::SPD) == 900.0);
+    assert(cm.getValue(ParameterId::TRQ) == 120.0);
+    assert(cm.getValue(ParameterId::PRS) == 8.0);
+    assert(cm.getValue(ParameterId::TMP) == 110.0);
+
+    std::remove(tmpPath.c_str());
+    std::cout << "[PASS] testSaveRestoreAndOneUndo\n";
+}
+
+void testCorruptAndMissingSavedFile() {
+    ConfigManager cm;
+    assert(cm.setParameter(ParameterId::SPD, 1800.0, "op", "t1").ok);
+    assert(cm.undo("op", "t2").ok);
+    assert(cm.redoCount() == 1);
+
+    // Missing file
+    assert(!CsvHandler::restoreConfigFromFile(cm, "op", "data/does_not_exist.csv", "t3").ok);
+    assert(cm.getValue(ParameterId::SPD) == 1500.0);
+    assert(cm.redoCount() == 1);
+
+    // Corrupt value (out of range)
+    const std::string corruptPath = "data/test_corrupt_tmp.csv";
+    {
+        std::ofstream out(corruptPath);
+        out << "parameter_id,value\n"
+            << "SPD,1200\n"
+            << "TRQ,200\n"
+            << "PRS,999\n"
+            << "TMP,80\n";
+    }
+    assert(!CsvHandler::restoreConfigFromFile(cm, "op", corruptPath, "t4").ok);
+    assert(cm.getValue(ParameterId::SPD) == 1500.0);
+    assert(cm.redoCount() == 1);
+
+    // Incomplete file (missing TMP)
+    {
+        std::ofstream out(corruptPath);
+        out << "parameter_id,value\n"
+            << "SPD,1200\n"
+            << "TRQ,200\n"
+            << "PRS,5\n";
+    }
+    assert(!CsvHandler::restoreConfigFromFile(cm, "op", corruptPath, "t5").ok);
+    assert(cm.getValue(ParameterId::SPD) == 1500.0);
+    assert(cm.redoCount() == 1);
+
+    std::remove(corruptPath.c_str());
+    std::cout << "[PASS] testCorruptAndMissingSavedFile\n";
+}
+
+void testImportChangesCsv() {
+    ConfigManager cm;
+    const ImportSummary summary = CsvHandler::importChanges(cm, "data/changes.csv");
+    assert(summary.fileOpened);
+    assert(summary.errorMessage.empty());
+    assert(summary.totalRows == 250);
+    assert(summary.appliedRows == 243);
+    assert(summary.rejected.size() == 7);
+    assert(cm.undoCount() == 100);
+    assert(cm.undoEvictedCount() == 143);
+    assert(cm.revisionLog().size() == 100);
+    assert(cm.revisionLog().evictedCount() == 143);
+
+    const std::string report = ReportGenerator::buildFullReport(cm);
+    assert(report.find("Current Machine Configuration") != std::string::npos);
+    assert(report.find("Revision History") != std::string::npos);
+    std::cout << "[PASS] testImportChangesCsv (250 rows: 243 applied, 7 rejected, 143 evicted)\n";
+}
+
 } // namespace
 
 int main() {
@@ -273,6 +368,10 @@ int main() {
     testAtomicRestoreOneUndo();
     testStress100kConfig();
 
-    std::cout << "All Phase 2 + Phase 3 tests passed.\n";
+    testSaveRestoreAndOneUndo();
+    testCorruptAndMissingSavedFile();
+    testImportChangesCsv();
+
+    std::cout << "All Phase 2 + Phase 3 + Phase 4 tests passed.\n";
     return 0;
 }
