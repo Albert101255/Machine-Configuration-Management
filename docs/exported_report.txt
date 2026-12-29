@@ -1,5 +1,4 @@
 Machine Configuration Management - Report
-Student: Abraham Albert R (Register No. 310625104601)
 Generated: 2026-12-29 08:56:13
 
 === Current Machine Configuration ===

@@ -1,10 +1,5 @@
 # Machine Configuration Management (C++17)
 
-- **Student:** Abraham Albert R
-- **Register No.:** 310625104601
-- **Course:** Data Structures Using C++
-- **Standard:** C++17 (no external libraries)
-
 ## Overview
 
 A console-based industrial machine configuration manager that tracks four parameters with inclusive limits:

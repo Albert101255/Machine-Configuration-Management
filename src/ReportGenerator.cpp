@@ -61,7 +61,6 @@ std::string ReportGenerator::formatRevisionHistory(const ConfigManager& manager)
 std::string ReportGenerator::buildFullReport(const ConfigManager& manager) {
     std::ostringstream oss;
     oss << "Machine Configuration Management - Report\n";
-    oss << "Student: Abraham Albert R (Register No. 310625104601)\n";
     oss << "Generated: " << ConfigManager::currentTimestamp() << "\n\n";
     oss << formatConfiguration(manager) << "\n";
     oss << formatRevisionHistory(manager);

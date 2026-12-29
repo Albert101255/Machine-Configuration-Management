@@ -1,8 +1,5 @@
 # Technical Report — Machine Configuration Management
 
-- **Student:** Abraham Albert R
-- **Register No.:** 310625104601
-- **Course:** Data Structures Using C++ (C++17)
 - **Project:** Machine Configuration Management (Industrial Controls)
 
 ---
@@ -81,7 +78,7 @@ Full pseudocode is documented in `docs/design.md`.
 ## 5. Dataset & Testing Summary
 
 ### Seeded Dataset (`data/changes.csv`)
-Generated with a fixed seed (`310625104601`): **250 rows** consisting of **243 valid, sequential rows** (each `old_value` matching the running state) and **7 deliberately invalid rows** (unknown ID `VOL`, `SPD > 3000`, non-numeric `abc`, mismatched `old_value`, empty operator, `NaN`, and `TMP < 20`). Importing it applies 243 changes, rejects all 7 invalid rows with exact row numbers, retains the last 100 changes, and visibly evicts **143** older changes.
+Generated with a fixed seed: **250 rows** consisting of **243 valid, sequential rows** (each `old_value` matching the running state) and **7 deliberately invalid rows** (unknown ID `VOL`, `SPD > 3000`, non-numeric `abc`, mismatched `old_value`, empty operator, `NaN`, and `TMP < 20`). Importing it applies 243 changes, rejects all 7 invalid rows with exact row numbers, retains the last 100 changes, and visibly evicts **143** older changes.
 
 ### Automated Tests (`tests/test_main.cpp`)
 All **17 plain-`assert` tests** pass under both `g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic` (zero warnings) and `-fsanitize=address,undefined` (zero memory leaks, zero undefined behavior). Test coverage includes empty undo/redo, exact round-trip restore, redo invalidation, rejected change safety (including hex floats like `0x10`), exact and out-of-range boundaries for all 4 parameters, 100th/101st eviction, multiple wrap-arounds, atomic restore + single undo, corrupt/missing/incomplete saved files, CSV import, timestamp format/calendar validation, alternative benchmark structures, and a **100,000-change stress test**. See `docs/test_table.md` for the full input/expected/actual matrix.

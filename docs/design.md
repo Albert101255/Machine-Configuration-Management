@@ -1,10 +1,7 @@
 # Machine Configuration Management — Design Document & Pseudocode
 
-- **Course:** Data Structures Using C++ (C++17)
 - **Project:** Machine Configuration Management
-- **Student:** Abraham Albert R
-- **Register No.:** 310625104601
-- **Phase:** Design & Pseudocode (implemented in `include/` and `src/`)
+- **Status:** Design & Pseudocode (implemented in `include/` and `src/`)
 
 ---
 

@@ -135,7 +135,7 @@ void handleBenchmark() {
 
 int main() {
     ConfigManager manager;
-    std::cout << "Machine Configuration Management - Abraham Albert R (310625104601)\n";
+    std::cout << "Machine Configuration Management\n";
 
     bool running = true;
     while (running) {
