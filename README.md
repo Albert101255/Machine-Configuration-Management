@@ -19,11 +19,12 @@ A console-based industrial machine configuration manager that tracks four parame
 Key features:
 - Custom bounded `CircularStack<Change>` (capacity 100) for undo and redo — **O(1)** push/pop/evict, no `std::stack`, `std::deque`, `std::list`, or `std::queue`.
 - Separate bounded circular log (`RevisionLog`, capacity 100) recording `SET`, `UNDO`, `REDO`, and `RESTORE` events (undo never deletes from it; oldest entries are overwritten when full).
-- Full input validation (unknown ID, non-numeric, NaN/Inf, out-of-range, empty operator, no-op).
+- Full input validation: unknown ID, non-numeric text, hexadecimal floats (e.g. `0x10`), `NaN`/`Inf`, out-of-range values, empty operator, no-op, and strict `YYYY-MM-DD HH:MM:SS` calendar timestamps on CSV import.
 - Redo cleared only on a successful new change; rejected changes never alter state or redo.
-- Save to `data/saved_config.csv` and atomic restore (all-or-nothing, single undo reverses the whole restore).
-- CSV import (`data/changes.csv`, 250 seeded rows including 7 deliberate invalid rows) with row-number rejection reporting.
-- Built-in benchmark comparing `CircularArray`, `DoublyLinkedList`, and `ShiftingArray` at capacities 100, 1,000, and 5,000.
+- Save to `data/saved_config.csv` with full `double` round-trip precision (`std::numeric_limits<double>::max_digits10`) and atomic restore (all-or-nothing, single undo reverses the whole restore).
+- CSV import (`data/changes.csv`, 250 seeded rows: 243 applied, 7 deliberate invalid rows rejected with row numbers, 143 evicted past the 100-item cap).
+- Built-in benchmark comparing `CircularArray`, `DoublyLinkedList`, and `ShiftingArray` at capacities 100, 1,000, and 5,000 (pre-built `Change` objects, 5 runs each, median reported, calculated memory excluding `std::string` heap buffers).
+- **17 / 17** plain-`assert` tests pass with zero warnings under `-O2` and zero leaks/UB under `-fsanitize=address,undefined`.
 
 ## Build & Run
 
@@ -73,9 +74,20 @@ Q14_310625104601/
 └── README.md
 ```
 
+## Benchmark Snapshot (20,000 Pre-Built Pushes, Median of 5 Runs)
+
+From `docs/benchmark.csv` (`sizeof(Change) = 176 B`, `sizeof(Node) = 192 B`; memory is **calculated**, excluding `std::string` heap buffers):
+
+| Structure | Cap 100 Push (ms) | Cap 1,000 Push (ms) | Cap 5,000 Push (ms) | Cap 5,000 Calc Mem |
+| --- | ---: | ---: | ---: | ---: |
+| `CircularArray` (chosen) | 0.546 | 0.571 | 0.670 | 880,056 B |
+| `DoublyLinkedList` | 1.055 | 0.853 | 0.929 | 960,032 B |
+| `ShiftingArray` | 35.801 | 342.034 | 1,330.177 | 880,040 B |
+
 ## Documentation
 
 - [Design Document & Pseudocode](docs/design.md)
 - [Test Table](docs/test_table.md)
 - [Complexity & Benchmark Results](docs/benchmark_and_complexity.md)
 - [Technical Report](docs/report.md)
+- [GitHub Repository](https://github.com/Albert101255/Q14_310625104601)
