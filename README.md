@@ -1,5 +1,9 @@
 # Machine Configuration Management (C++17)
 
+- **Student Name:** Abraham Albert R
+- **Register Number:** 310625104601
+- **Section:** C
+
 ## Overview
 
 A console-based industrial machine configuration manager that tracks four parameters with inclusive limits:
@@ -85,4 +89,4 @@ From `docs/benchmark.csv` (`sizeof(Change) = 176 B`, `sizeof(Node) = 192 B`; mem
 - [Test Table](docs/test_table.md)
 - [Complexity & Benchmark Results](docs/benchmark_and_complexity.md)
 - [Technical Report](docs/report.md)
-- [GitHub Repository](https://github.com/Albert101255/Machine-Configuration-Management)
+- [GitHub Repository](https://github.com/Albert101255/Q14_310625104601)

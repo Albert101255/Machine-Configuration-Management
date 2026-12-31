@@ -34,13 +34,6 @@
 **Testing Scope:**
 - Normal cases, empty/invalid cases, boundary cases, wrap-around/eviction cases, save/restore cases, and a 100,000-change stress test.
 
-**Implementation Constraints (Hard Rules):**
-- Custom history data structures only — **do not use** `std::stack`, `std::deque`, `std::list`, or `std::queue`.
-- Allowed standard library headers: `std::array`, `std::vector`, `std::string`, `<fstream>`, `<chrono>` (plus standard I/O, math/limits, formatting helpers).
-- One header (`.hpp`) and one source (`.cpp`) file per class (template class `CircularStack` may stay header-only).
-- Compile cleanly with `-std=c++17 -O2 -Wall -Wextra -Wpedantic` (zero warnings) and pass `-fsanitize=address,undefined` with zero leaks or UB.
-- No invented benchmark numbers, test outputs, or results; every reported figure must come from actual program execution.
-
 ---
 
 ## 2. Design Assumptions

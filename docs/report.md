@@ -1,5 +1,8 @@
 # Technical Report — Machine Configuration Management
 
+- **Student Name:** Abraham Albert R
+- **Register Number:** 310625104601
+- **Section:** C
 - **Project:** Machine Configuration Management (Industrial Controls)
 
 ---
