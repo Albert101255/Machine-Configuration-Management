@@ -74,7 +74,57 @@ Each class lives in its own header (`include/`) and source file (`src/`), except
 - **`Benchmark`:** Implements `DoublyLinkedHistory` and `ShiftingArrayHistory`, runs the 5-trial median benchmark, and writes `docs/benchmark.csv`.
 - **`main.cpp`:** 11-option interactive CLI loop with exception-safe line-based input parsing.
 
-Full pseudocode is documented in `docs/design.md`.
+### Core Pseudocode
+
+```text
+CLASS CircularStack<T>(capacity):
+    buffer[0..capacity-1], head = 0, count = 0
+
+    FUNCTION push(value):
+        IF count < capacity:
+            buffer[(head + count) MOD capacity] = value
+            count = count + 1
+        ELSE:                                // full: overwrite oldest at head
+            buffer[head] = value
+            head = (head + 1) MOD capacity
+
+    FUNCTION pop(outValue) -> bool:
+        IF count == 0: RETURN false
+        outValue = buffer[(head + count - 1) MOD capacity]
+        count = count - 1
+        RETURN true
+
+    FUNCTION clear(): head = 0; count = 0
+
+FUNCTION setParameter(paramId, newValue, operatorName, timestamp):
+    IF validateChange(paramId, newValue, current[paramId], operatorName) fails:
+        RETURN error                         // state and redoStack untouched
+    change = Change(timestamp, operatorName, SET, [(paramId, current[paramId], newValue)])
+    current[paramId] = newValue
+    undoStack.push(change)
+    redoStack.clear()                        // cleared only after a valid change
+    revisionLog.record(change)
+
+FUNCTION undo(operatorName, timestamp):
+    IF undoStack.isEmpty(): RETURN error
+    undoStack.pop(change)
+    FOR each (paramId, oldVal, _) in change.deltas: current[paramId] = oldVal
+    redoStack.push(change)
+    revisionLog.record(Change(timestamp, operatorName, UNDO, change.deltas))
+
+FUNCTION redo(operatorName, timestamp):
+    IF redoStack.isEmpty(): RETURN error
+    redoStack.pop(change)
+    FOR each (paramId, _, newVal) in change.deltas: current[paramId] = newVal
+    undoStack.push(change)
+    revisionLog.record(Change(timestamp, operatorName, REDO, change.deltas))
+
+FUNCTION restoreConfig(newValues[4], operatorName, timestamp):
+    validate ALL four values first; collect changed deltas (if invalid or none, return error)
+    FOR each (paramId, _, newVal) in deltas: current[paramId] = newVal
+    change = Change(timestamp, operatorName, RESTORE, deltas)
+    undoStack.push(change); redoStack.clear(); revisionLog.record(change)
+```
 
 ---
 
@@ -84,11 +134,48 @@ Full pseudocode is documented in `docs/design.md`.
 Generated with a fixed seed: **250 rows** consisting of **243 valid, sequential rows** (each `old_value` matching the running state) and **7 deliberately invalid rows** (unknown ID `VOL`, `SPD > 3000`, non-numeric `abc`, mismatched `old_value`, empty operator, `NaN`, and `TMP < 20`). Importing it applies 243 changes, rejects all 7 invalid rows with exact row numbers, retains the last 100 changes, and visibly evicts **143** older changes.
 
 ### Automated Tests (`tests/test_main.cpp`)
-All **17 plain-`assert` tests** pass under both `g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic` (zero warnings) and `-fsanitize=address,undefined` (zero memory leaks, zero undefined behavior). Test coverage includes empty undo/redo, exact round-trip restore, redo invalidation, rejected change safety (including hex floats like `0x10`), exact and out-of-range boundaries for all 4 parameters, 100th/101st eviction, multiple wrap-arounds, atomic restore + single undo, corrupt/missing/incomplete saved files, CSV import, timestamp format/calendar validation, alternative benchmark structures, and a **100,000-change stress test**. See `docs/test_table.md` for the full input/expected/actual matrix.
+All **17 plain-`assert` tests** pass under both `g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic` (zero warnings) and `-fsanitize=address,undefined` (zero memory leaks, zero undefined behavior).
+
+| # | Test Function | Category | Scenario / Input | Expected & Actual Result | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `testCircularStackEmpty` | Empty | `peek`/`pop` on fresh `CircularStack(5)` | Returned `false`, `size()==0` | PASS |
+| 2 | `testCircularStackPushPopLifo` | Normal | Push `10, 20, 30`; `peek`, `pop` all | `peek==30`; popped `30, 20, 10` | PASS |
+| 3 | `testCircularStackWrapAround` | Wrap-around | Cap 4; push `1..15`, pop 2, push `16, 17` | Evicted 11; exact LIFO order | PASS |
+| 4 | `testUndoRedoEmptyHistory` | Empty | `undo`/`redo` on fresh `ConfigManager` | Rejected; defaults preserved | PASS |
+| 5 | `testChangeUndoRedoExact` | Normal | Set `SPD=1800`, `undo`, `redo` | `1800 -> 1500 -> 1800`; log size 3 | PASS |
+| 6 | `testNewChangeClearsRedo` | Redo rule | Undo `TRQ`, set `220`, then `redo` | `redoCount==0`; `redo` rejected | PASS |
+| 7 | `testRejectedChangeKeepsRedo` | Invalid | Unknown ID, `10.1`, `-0.1`, `NaN`, `Inf`, blank op, no-op, hex (`0x10`) | All rejected; redo preserved | PASS |
+| 8 | `testBoundariesAllParameters` | Boundary | Exact `min`/`max` and `±0.001` outside for all 4 params | Exact accepted; outside rejected | PASS |
+| 9 | `testEviction100And101` | Boundary | Push 101 `SPD` changes, undo all | 1 evicted; 100 undos back to `1001.0` | PASS |
+| 10 | `testMultipleWrapAroundsConfig` | Wrap-around | Push 350 `SPD` changes, undo all | 250 evicted; 100 undos to `750.0` | PASS |
+| 11 | `testAtomicRestoreOneUndo` | Restore | Invalid restore, then 4-param restore + 1 `undo` | Invalid ignored; 1 undo reverts all 4 | PASS |
+| 12 | `testStress100kConfig` | Stress | 100,000 `SPD` changes + 100 undos | 99,900 evicted; 0 leaks under ASan/UBSan | PASS |
+| 13 | `testSaveRestoreAndOneUndo` | File I/O | Save/restore `1234.567891`, `5.00001` | Exact round-trip; no-op rejected | PASS |
+| 14 | `testCorruptAndMissingSavedFile` | Invalid | Missing, out-of-range, incomplete CSV | Rejected; state & redo preserved | PASS |
+| 15 | `testImportChangesCsv` | CSV import | Import 250-row `data/changes.csv` | 243 applied, 7 rejected, 143 evicted | PASS |
+| 16 | `testBenchmarkAlternativeStructures` | Benchmark | Push `1..7` into DLL & ShiftingArray (cap 3) | Both popped `7, 6, 5`, then empty | PASS |
+| 17 | `testTimestampValidationAndCsvImport` | Invalid/CSV | Bad format/date/time timestamps + valid row | Rows 2–4 rejected; row 5 applied | PASS |
 
 ---
 
-## 6. Performance Evaluation
+## 6. Time & Space Complexity
+
+Let `N` be the bounded history capacity (`100` in production; `100`, `1,000`, and `5,000` in the benchmark).
+
+| Operation / Property | Circular Array (Chosen) | Doubly Linked List | Plain Shifting Array |
+| --- | --- | --- | --- |
+| `push` (not full) | O(1) | O(1) + heap `new` | O(1) |
+| `push` (full, evict oldest) | **O(1)** | O(1) + `delete` & `new` | **O(N)** (shifts `N-1` elements) |
+| `pop` | O(1) | O(1) + heap `delete` | O(1) |
+| `peek` | O(1) | O(1) | O(1) |
+| `clear` | O(1) | O(N) (free all nodes) | O(1) |
+| Space complexity | O(N) contiguous | O(N) scattered | O(N) contiguous |
+| Per-element container overhead (64-bit) | **0 bytes** | **16 bytes** (`prev`, `next`) | 0 bytes |
+| Container node heap churn | None (single array allocation) | High (1 `new` + 1 `delete`/push) | None (single array allocation) |
+
+---
+
+## 7. Performance Evaluation
 
 Compiled with `g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic`, timed with `std::chrono::steady_clock` (5 runs per case, median reported), workload: **20,000 pre-built `Change` objects** pushed (created before starting the timer) followed by **50 undo/redo cycles × 100 depth**. Memory is **calculated** from `sizeof(Change) = 176 bytes` and `sizeof(Node) = 192 bytes`, **not** heap-measured, and **excludes** any heap-allocated `std::string` character buffers inside `Change`.
 
@@ -110,10 +197,10 @@ Side-by-side log-scale push time, undo/redo cycle time, and calculated memory co
 
 ---
 
-## 7. Conclusion & Viva Takeaways
+## 8. Conclusion
 
 The **circular array stack** is the clear engineering winner for bounded industrial undo/redo history:
 1. It stays **O(1)** on every operation—including eviction at capacity—holding steady at ~0.55–0.67 ms for 20,000 pushes across capacities 100 to 5,000.
 2. It beats the doubly linked list on both speed (1.4×–1.9× faster pushes, 1.5×–1.6× faster cycles) and container memory footprint (no `prev`/`next` pointers or node allocator overhead; excluding `std::string` heap buffers).
 3. It avoids the plain shifting array's **O(N)** collapse (**~1,984× faster** at capacity 5,000).
-4. Its modular index math (`(head_ + count_ - 1) % capacity_`) is concise, deterministic, leak-free, and straightforward to explain and modify live.
+4. Its modular index math (`(head_ + count_ - 1) % capacity_`) is concise, deterministic, and leak-free.
